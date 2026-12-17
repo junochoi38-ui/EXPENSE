@@ -54,6 +54,8 @@ ul.chk{margin:6px 0;padding-left:20px;font-size:14px;color:var(--mute)}
 details.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 14px;margin:10px 0}
 details.box summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin:8px 0}
+
+.mv{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px}.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}.card p{margin:6px 0 10px}
 #cbx{display:none;height:100px;font:13px monospace;margin-top:8px}
 footer{padding:20px 0 40px;font-size:12px;color:var(--mute)}
 @media(max-width:520px){form,details.more .g{grid-template-columns:1fr 1fr}h1{font-size:22px}}
@@ -62,7 +64,22 @@ footer{padding:20px 0 40px;font-size:12px;color:var(--mute)}
 <body>
 <header><div class="wrap"><h1>개인경비 정리</h1><span id="saved"></span></div></header>
 
-<section><div class="wrap">
+<section style="padding-top:10px"><div class="wrap">
+ <details class="box" id="setBox"><summary>⚙ 설정 (차량 · km 단가 · 중식대)</summary>
+  <div class="grid">
+   <label>km당 단가 (원)<input id="sRate" type="number"></label>
+   <label>중식대 평일<input id="sLunch" type="number"></label>
+   <label>중식대 주말<input id="sLunchW" type="number"></label>
+   <label>출장비 1일<input id="sPerDiem" type="number"></label>
+   <label>기본 차량<select id="sDefCar"></select></label>
+   <label>법인차량 (한 줄에 하나)<textarea id="sCars" rows="3"></textarea></label>
+  </div>
+  <div class="tools"><button id="bClear" class="sm">목록 모두 지우기 (정산 끝난 뒤)</button></div>
+  <p class="muted">km당 단가 319원 = 지난 업무유류대 정산영수증(360km → 114,840원) 기준. 주말 중식대 1만원 = 작성방법 6번 기준.</p>
+ </details>
+</div></section>
+
+<section style="padding-top:4px"><div class="wrap">
  <h2>다녀온 곳 적기</h2>
  <form id="f" autocomplete="off">
   <label>날짜<input type="date" id="fDate" required></label>
@@ -106,24 +123,16 @@ footer{padding:20px 0 40px;font-size:12px;color:var(--mute)}
 </div></section>
 
 <section><div class="wrap">
- <details class="box"><summary>PC로 보내기 · 가져오기</summary>
-  <p class="muted">폰에서 [PC로 보내기] → 카톡 '나와의 채팅'으로 보내고, PC에서 이 화면을 열어 아래 칸에 붙여넣고 [가져오기].</p>
-  <div class="tools"><button id="bExport">PC로 보내기</button><span class="msg" id="xMsg"></span></div>
-  <textarea id="impTxt" rows="3" placeholder="받은 글자를 여기에 붙여넣기"></textarea>
-  <div class="tools"><button id="bImport">가져오기</button><span class="muted" id="iMsg"></span></div>
-  <div class="tools"><button id="bClear" class="sm">목록 모두 지우기 (정산 끝난 뒤)</button></div>
- </details>
- <details class="box" id="setBox"><summary>설정</summary>
-  <div class="grid">
-   <label>km당 단가 (원)<input id="sRate" type="number"></label>
-   <label>중식대 평일<input id="sLunch" type="number"></label>
-   <label>중식대 주말<input id="sLunchW" type="number"></label>
-   <label>출장비 1일<input id="sPerDiem" type="number"></label>
-   <label>기본 차량<select id="sDefCar"></select></label>
-   <label>법인차량 (한 줄에 하나)<textarea id="sCars" rows="3"></textarea></label>
-  </div>
-  <p class="muted">km당 단가 319원 = 지난 업무유류대 정산영수증(360km → 114,840원) 기준. 주말 중식대 1만원 = 작성방법 6번 기준.</p>
- </details>
+ <h2>폰 ↔ PC 옮기기</h2>
+ <div class="mv">
+  <div class="card"><b>① 폰 → PC로 보내기 <span class="muted">(폰에서)</span></b>
+   <p class="muted">누르면 공유창이 뜹니다. 카톡 '나와의 채팅'으로 보내세요. 공유창이 없으면 글자가 복사되니 카톡에 붙여넣으면 됩니다.</p>
+   <button class="pri" id="bExport">카톡 등으로 보내기 (복사)</button> <span class="msg" id="xMsg"></span></div>
+  <div class="card"><b>② 카톡 → PC로 가져오기 <span class="muted">(PC에서)</span></b>
+   <p class="muted">PC 카톡에서 받은 글자를 통째로 복사해 아래 칸에 붙여넣고 버튼을 누르세요. 같은 기록은 겹치지 않습니다.</p>
+   <textarea id="impTxt" rows="3" placeholder="카톡에서 받은 글자를 여기에 붙여넣기"></textarea>
+   <div class="tools"><button class="pri" id="bImport">PC로 가져오기</button><span class="muted" id="iMsg"></span></div></div>
+ </div>
 </div></section>
 <footer><div class="wrap">기록은 이 기기에만 저장됩니다. 계정: 중식 → 복리후생비/중식대(사외) · 출장비·숙박 → 여비교통비/국내출장비 · 주차·통행료·주유·유류대 → 여비교통비/여비교통비(기타). 증빙 번호는 영수증 행 먼저, 출장비·유류대는 그 뒤.</div></footer>
 
@@ -240,11 +249,11 @@ $('cFuel').onclick=()=>copy(FUEL.map(f=>[f.d.date.slice(2).replace(/-/g,'.'),f.d
 
 // ----- export / import / clear -----
 $('bExport').onclick=async()=>{const t=JSON.stringify({v:1,days:st.days});
- if(navigator.share&&/Android|iPhone|iPad/i.test(navigator.userAgent)){try{await navigator.share({title:'개인경비 기록',text:t});$('xMsg').textContent='보냈습니다.';return}catch(e){if(e.name==='AbortError')return}}
- copy(t,$('xMsg'),'복사했습니다. 카톡 등에 붙여넣어 보내세요.')};
+ if(navigator.share&&/Android|iPhone|iPad/i.test(navigator.userAgent)){try{await navigator.share({title:'개인경비 기록',text:t});$('xMsg').textContent='보냈습니다. PC에서 ②번으로 가져오세요.';return}catch(e){if(e.name==='AbortError')return}}
+ copy(t,$('xMsg'),'복사했습니다. 카톡 나와의 채팅에 붙여넣어 보내세요.')};
 $('bImport').onclick=()=>{try{const j=JSON.parse($('impTxt').value.trim());if(!Array.isArray(j.days))throw 0;let n=0;
  for(const d of j.days){if(!d.id||!d.date)continue;const i=st.days.findIndex(x=>x.id===d.id);if(i>=0)st.days[i]=d;else{st.days.push(d);n++}}
- st.days.sort((a,b)=>a.date.localeCompare(b.date));save();render();$('iMsg').textContent=`가져왔습니다 (새로 ${n}건).`;$('impTxt').value=''}catch(e){$('iMsg').textContent='[PC로 보내기]로 받은 글자를 그대로 붙여넣어 주세요.'}};
+ st.days.sort((a,b)=>a.date.localeCompare(b.date));save();render();$('iMsg').textContent=`가져왔습니다 (새로 ${n}건).`;$('impTxt').value=''}catch(e){$('iMsg').textContent='①번으로 보낸 글자를 처음부터 끝까지 그대로 붙여넣어 주세요.'}};
 $('bClear').onclick=()=>{const b=$('bClear');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='한 번 더 누르면 모두 지웁니다';setTimeout(()=>{delete b.dataset.sure;b.textContent='목록 모두 지우기 (정산 끝난 뒤)'},3000);return}
  st.days=[];delete b.dataset.sure;b.textContent='목록 모두 지우기 (정산 끝난 뒤)';save();render()};
 
