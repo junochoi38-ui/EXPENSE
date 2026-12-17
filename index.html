@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>개인경비 정리</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#bfe3ee">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="개인경비">
+<meta name="claude:search" content="다녀온 출장(날짜, 방문처, 차량, 왕복 km, 주차·주유·숙박 금액)을 한 줄씩 적으면 Expense Report에 붙여넣을 중식대, 출장비, 유류대 행과 업무유류대 정산 표를 만들어 주는 개인경비 정산 도구. 휴대폰에서 기록하고 PC에서 복사해 엑셀에 붙여넣는다.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf2,#0d1c24);--sea:light-dark(#bfe3ee,#123441);--ink:light-dark(#13242e,#e6eef0);--mute:light-dark(#56656c,#9fb2b8);--line:light-dark(#d9dccd,#26414d);--card:light-dark(#ffffff,#132a35);--acc:#d6127e;--brown:light-dark(#a8551b,#e09a62);--warn:light-dark(#fff1c9,#4a3a10)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Malgun Gothic","맑은 고딕","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-weight:800;line-height:1.1;margin:0}
+h2{font-size:22px;margin:0 0 6px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+button,select,input,textarea{font:inherit;font-size:15px;color:inherit}
+button{min-height:42px;padding:0 16px;border-radius:8px;border:1.5px solid var(--ink);background:var(--card);cursor:pointer;font-weight:700}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select,textarea{min-height:38px;border:1px solid var(--line);border-radius:6px;background:var(--card);padding:4px 8px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{text-align:left;font-weight:700;color:var(--mute);border-bottom:2px solid var(--ink);padding:6px;white-space:nowrap}
+td{border-bottom:1px solid var(--line);padding:4px 6px;vertical-align:middle}
+td input,td select{width:100%;min-height:34px;font-size:14px}
+td input.n{width:86px;text-align:right}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.muted{color:var(--mute);font-size:14px}
+tr.warn td{background:var(--warn)}tr.off td{opacity:.4}
+header{background:var(--sea);padding:24px 0 20px}
+header h1{font-size:clamp(30px,5vw,44px)}
+header p{margin:8px 0 16px;max-width:75ch}
+.bar{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:end}
+.bar label{display:grid;gap:2px;font-size:14px;font-weight:700}
+.kpi{display:flex;gap:26px;flex-wrap:wrap;margin-left:auto}
+.kpi div{display:grid}.kpi b{font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums}.kpi span{font-size:13px;color:var(--mute)}
+.kpi .hot b{color:var(--acc)}
+section{padding:26px 0 4px}
+form.add{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;align-items:end;background:var(--card);border:2px solid var(--brown);border-radius:10px;padding:14px;margin:10px 0}
+form.add label{display:grid;gap:2px;font-size:13px;font-weight:700}
+form.add .wide{grid-column:span 3}
+form.add .chk{display:flex;align-items:center;gap:6px;min-height:38px}
+form.add .chk input{min-height:0;width:20px;height:20px}
+@media(max-width:600px){form.add .wide{grid-column:1/-1}}
+details.quick{margin:8px 0}
+details.quick summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center}
+details.quick textarea{width:100%;min-height:110px;font:14px/1.5 Consolas,monospace}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;align-items:center}
+.out{background:var(--card);border-top:6px solid var(--acc);padding:18px 0 26px}
+#tOut td{white-space:pre-line}
+.copied{color:var(--acc);font-weight:700;font-size:14px}
+textarea#cbx{width:100%;height:110px;font:13px monospace;display:none;margin-top:8px}
+.sum{display:flex;flex-wrap:wrap;gap:6px 24px;margin:12px 0;font-size:15px}
+ul.chk{margin:6px 0;padding-left:20px;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin:12px 0}
+.grid label{display:grid;gap:2px;font-size:14px;font-weight:700}
+#setBox{background:var(--card);border-radius:10px;padding:12px 18px;border:1px solid var(--line)}
+#setBox summary{font-weight:800;font-size:19px;cursor:pointer;min-height:42px;display:flex;align-items:center}
+footer{padding:26px 0 46px;font-size:13px;color:var(--mute)}
+.pill{display:inline-block;font-size:12px;padding:0 7px;border-radius:10px;background:var(--sea);white-space:nowrap}
+@media(max-width:700px){
+ #tDays thead{display:none}#tDays tr{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;padding:10px 0;border-bottom:2px solid var(--line)}
+ #tDays td{border:0;padding:2px 0}#tDays td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}
+ #tDays td.full{grid-column:1/-1}#tDays td>span.muted{display:none}#tDays td input,#tDays td select{width:100%!important}
+ form.add{grid-template-columns:1fr 1fr}form.add .wide{grid-column:1/-1}form.add button{grid-column:1/-1;min-height:50px}
+ header{padding:16px 0}.kpi{margin-left:0}.kpi b{font-size:22px}header p{font-size:14px}}
+.sync{font-size:13px;font-weight:700;color:var(--brown)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+ <h1>개인경비 정리</h1>
+ <p>다녀온 곳을 한 줄씩 적으면 Expense Report <b>1. 사용내역</b>(A8칸부터)에 그대로 붙여넣을 행이 만들어집니다. 개인차량은 왕복 km만 적으면 맨 아래 유류대 한 줄과 업무유류대 정산 표가 나옵니다. 적은 내용은 이 기기에 바로 저장됩니다. 폰에서 적은 것은 [PC로 보내기]로 PC에 옮기세요.</p>
+ <div class="sync" id="syncMsg"></div>
+ <div class="bar">
+  <label>정산 시작일<input type="date" id="pStart"></label>
+  <label>정산 종료일<input type="date" id="pEnd"></label>
+  <div class="kpi">
+   <div><b id="kTotal">0</b><span>합계 (원)</span></div>
+   <div><b id="kRows">0</b><span>행</span></div>
+   <div class="hot"><b id="kWarn">0</b><span>확인 필요</span></div>
+  </div>
+ </div>
+</div></header>
+
+<section><div class="wrap">
+ <h2>1. 다녀온 곳 적기</h2>
+ <div class="tools" style="margin:4px 0"><button type="button" id="bExport2">PC로 보내기 (내보내기)</button><span class="copied" id="xMsg2"></span><span class="muted">월말에 눌러 카톡 '나와의 채팅'으로 보내고, PC에서 설정 → [가져오기]에 붙여넣으세요.</span></div>
+ <form class="add" id="addForm" autocomplete="off">
+  <label>날짜<input type="date" id="fDate" required></label>
+  <label>종료일 (숙박 시)<input type="date" id="fEnd"></label>
+  <label class="wide">방문처 · 작업 내용<input id="fContent" placeholder="예: 바로선병원 AIDIA NEX AS" required></label>
+  <label>차량<select id="fCar"></select></label>
+  <label>왕복 km (개인차량)<input type="number" inputmode="numeric" id="fKm"></label>
+  <label>주차비<input type="number" inputmode="numeric" id="fPark"></label>
+  <label>주유비 (법인차량)<input type="number" inputmode="numeric" id="fFuel"></label>
+  <label>숙박비<input type="number" inputmode="numeric" id="fLodge"></label>
+  <label>통행료<input type="number" inputmode="numeric" id="fToll"></label>
+  <label class="chk"><input type="checkbox" id="fLunch" checked> 점심</label>
+  <label class="chk"><input type="checkbox" id="fPD"> 당일 출장비</label>
+  <button class="pri" type="submit">추가 (Enter)</button>
+ </form>
+ <details class="quick"><summary>여러 줄 한 번에 넣기</summary>
+  <p class="muted">한 줄에 하나: <code>날짜 방문처·작업 [숫자km] [주차 금액] [주유 금액] [숙박 금액] [통행 금액] [점심없음] [출장비]</code> · 숙박 출장은 날짜를 <code>12.2~12.3</code>처럼. km를 적으면 개인차량, 안 적으면 기본 차량으로 들어갑니다.</p>
+  <textarea id="quick" placeholder="11.30 바로선병원 AIDIA NEX AS 42km 주차 3000&#10;12.1 강동유외과 AIDIA LUXE QC 36km&#10;12.2~12.3 전주유라인, 진주유하지외과 AIDIA AS 숙박 60000&#10;12.5 주유 50000 점심없음"></textarea>
+  <div class="tools"><button type="button" id="bQuick">목록에 넣기</button><span class="muted" id="qMsg"></span></div>
+ </details>
+ <div class="scroll"><table id="tDays"><thead><tr><th>날짜</th><th>종료일</th><th style="min-width:230px">방문처 · 작업</th><th>차량</th><th>km</th><th>주차</th><th>주유</th><th>숙박</th><th>통행료</th><th>점심</th><th>출장비</th><th></th></tr></thead><tbody></tbody></table></div>
+ <div class="tools"><button type="button" id="bClear">목록 비우기</button><span class="muted">종료일을 넣으면 숙박 출장(1일 출장비 × 일수, 그 기간 중식대 없음). '출장비'는 숙박 없는 날 일비를 받을 때 체크.</span></div>
+</div></section>
+
+<section><div class="wrap"><h2>2. 결과 — 붙여넣기</h2>
+ <p class="muted">Expense Report의 <b>A8 칸</b>을 누르고 붙여넣으세요 (NO · 일자 · 내용 · 빈칸 · 빈칸 · 계정 · 세부계정 · 금액 · 증빙구분). 병합된 '내용' 칸 때문에 막히면 A~C열, F~I열 버튼으로 나눠 붙여넣으세요.</p></div>
+ <div class="out"><div class="wrap">
+  <div class="tools">
+   <button class="pri" id="cAll">전체 복사 (A~I열)</button>
+   <button id="cAC">A~C열만</button>
+   <button id="cFI">F~I열만</button>
+   <span class="copied" id="cMsg"></span>
+  </div>
+  <textarea id="cbx" readonly></textarea>
+  <div class="scroll"><table id="tOut"><thead><tr><th>NO.</th><th>일 자</th><th style="min-width:240px">내 용</th><th>계 정</th><th>세부계정</th><th class="num">금 액</th><th>증빙</th><th>붙일 증빙</th></tr></thead><tbody></tbody></table></div>
+  <div class="sum" id="sumBox"></div>
+  <h2 style="font-size:19px;margin-top:20px">확인 필요 · 준비물</h2>
+  <ul class="chk" id="chk"></ul>
+  <h2 style="font-size:19px;margin-top:20px">업무유류대 정산 영수증 (개인차량)</h2>
+  <p class="muted">사내영수증 양식의 일자 칸에 붙여넣으세요 (일자 · 업무내용 · 출발지 · 왕복 · 도착지 · 주행거리 · 교통비).</p>
+  <div class="tools"><button id="cFuel">유류대 표 복사</button><span class="copied" id="cMsg2"></span></div>
+  <div class="scroll"><table id="tFuel"><thead><tr><th>일자</th><th>업무내용</th><th>출발지</th><th>왕복</th><th>도착지</th><th class="num">주행거리</th><th class="num">교통비</th></tr></thead><tbody></tbody></table></div>
+ </div></div>
+</section>
+
+<section><div class="wrap">
+ <details id="setBox"><summary>설정 (단가 · 한도 · 차량 · 계정)</summary>
+  <div class="grid">
+   <label>km당 단가 (원)<input id="sRate" type="number"></label>
+   <label>중식대 평일<input id="sLunch" type="number"></label>
+   <label>중식대 주말<input id="sLunchW" type="number"></label>
+   <label>출장비 1일<input id="sPerDiem" type="number"></label>
+   <label>유류대 표 출발지<input id="sOrigin"></label>
+   <label>기본 차량<select id="sDefCar"></select></label>
+   <label>법인차량 (한 줄에 하나)<textarea id="sCars" rows="3"></textarea></label>
+  </div>
+  <div class="scroll"><table id="tAcct"><thead><tr><th>항목</th><th>내용 머리말</th><th>계정</th><th>세부계정</th></tr></thead><tbody></tbody></table></div>
+  <div class="tools"><button id="bReset">설정 기본값으로</button></div>
+  <h2 style="font-size:17px;margin-top:16px">데이터 옮기기 (exe ↔ 휴대폰)</h2>
+  <p class="muted">[내보내기]를 누르면 적은 내용 전체가 글자로 복사됩니다. 카톡 '나와의 채팅' 등으로 보내서 다른 기기의 [가져오기] 칸에 붙여넣으세요. 같은 항목은 덮어쓰고 새 항목만 더합니다.</p>
+  <div class="tools"><button id="bExport">내보내기 (복사)</button><span class="copied" id="xMsg"></span></div>
+  <textarea id="impTxt" rows="3" style="width:100%" placeholder="여기에 붙여넣고 [가져오기]"></textarea>
+  <div class="tools"><button id="bImport">가져오기</button><span class="muted" id="iMsg"></span></div>
+  <p class="muted">km당 단가 319원은 지난 업무유류대 정산영수증(360km = 114,840원) 기준입니다. 그 달 단가가 바뀌면 여기서 고치세요. 중식대 주말 1만원은 Expense Report 작성방법 6번(주말·공휴일 1만원) 기준이며, 공휴일은 금액을 직접 확인하세요.</p>
+ </details>
+</div></section>
+<footer><div class="wrap">계정 분류: 「계정세목분류&amp;정산시 첨부서류」와 26년 10·11월 Expense Report 작성 예 기준. 증빙구분 번호는 영수증을 붙이는 행(중식·주차·주유·숙박·통행료)에 위에서부터 먼저 매기고, 결재문서·사내영수증 행(출장비·유류대)은 그 뒤 번호입니다.</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const won=n=>Math.round(n||0).toLocaleString('ko-KR');
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const addDay=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return iso(d)};
+const dot=s=>s.replace(/-/g,'.');
+const dow=s=>'일월화수목금토'[pd(s).getDay()];
+const isWknd=s=>{const g=pd(s).getDay();return g===0||g===6};
+const uid=()=>Math.random().toString(36).slice(2,9);
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+const ACCT=[['lunch','중식대','[중식비]','복리후생비','중식대(사외)','중식 영수증'],
+ ['trip','출장비(일비)','[출장비]','여비교통비','국내출장비','출장 결재문서'],
+ ['lodging','숙박비','[숙박비]','여비교통비','국내출장비','숙박 영수증'],
+ ['parking','주차비','[주차비]','여비교통비','여비교통비(기타)','주차 영수증'],
+ ['toll','통행료','[통행료]','여비교통비','여비교통비(기타)','통행료 영수증'],
+ ['fuelCorp','주유비(법인차량)','[주유비]','여비교통비','여비교통비(기타)','주유 영수증'],
+ ['fuelPersonal','유류대(개인차량)','[유류대]','여비교통비','여비교통비(기타)','업무유류대 정산영수증']];
+const NEED=Object.fromEntries(ACCT.map(a=>[a[0],a[5]]));
+const DOC={trip:1,fuelPersonal:1};
+const DEF={rate:319,lunch:8000,lunchW:10000,perDiem:50000,origin:'본사',defCar:'개인',cars:['투싼 154하 2781','니로 141하 1698'],acct:Object.fromEntries(ACCT.map(a=>[a[0],{pre:a[2],a:a[3],s:a[4]}]))};
+let S=Object.assign(JSON.parse(JSON.stringify(DEF)),ls.get('exp.settings',{}));
+S.acct=Object.assign(JSON.parse(JSON.stringify(DEF.acct)),S.acct||{});
+let kmMemo=ls.get('exp.km',{});
+let st=ls.get('exp.state',null)||{days:[],pStart:'',pEnd:''};
+const save=()=>ls.set('exp.state',st);
+let DB=null,COL='';
+const plain=d=>JSON.parse(JSON.stringify(d));
+const hm=()=>{const t=new Date();return pad(t.getHours())+':'+pad(t.getMinutes())};
+const saved=()=>{$('syncMsg').textContent=(DB?'저장됨 (폰·PC 동기화) ':'저장됨 (이 기기) ')+hm()};
+const put=d=>{if(DB)DB.doc(COL+'/'+d.id).set(plain(d)).then(saved).catch(()=>syncErr());else saved()};
+const del=id=>{if(DB)DB.doc(COL+'/'+id).delete().then(saved).catch(()=>syncErr());else saved()};
+const putSet=()=>{if(DB)DB.doc(COL+'/_settings').set({settings:plain(S),pStart:st.pStart,pEnd:st.pEnd}).catch(()=>syncErr())};
+const syncErr=()=>{$('syncMsg').textContent='동기화 저장 실패 — 이 기기에만 저장됩니다'};
+
+function defPeriod(){const t=new Date();return[iso(new Date(t.getFullYear(),t.getMonth()-1,20)),iso(new Date(t.getFullYear(),t.getMonth(),19))]}
+const inP=d=>(!st.pStart||d>=st.pStart)&&(!st.pEnd||d<=st.pEnd);
+const nDays=d=>d.end&&d.end>d.date?Math.round((pd(d.end)-pd(d.date))/864e5)+1:1;
+const carOpts=sel=>[['개인','개인차량'],...S.cars.map(c=>['법인:'+c,'법인 '+c]),['없음','대중교통·동승']].map(([v,l])=>`<option value="${esc(v)}"${v===sel?' selected':''}>${esc(l)}</option>`).join('');
+
+// ----- settings -----
+function loadSet(){
+ $('sRate').value=S.rate;$('sLunch').value=S.lunch;$('sLunchW').value=S.lunchW;$('sPerDiem').value=S.perDiem;$('sOrigin').value=S.origin;$('sCars').value=S.cars.join('\n');
+ $('sDefCar').innerHTML=carOpts(S.defCar);$('fCar').innerHTML=carOpts(S.defCar);
+ $('tAcct').tBodies[0].innerHTML=ACCT.map(([k,l])=>`<tr><td>${esc(l)}</td>${['pre','a','s'].map(f=>`<td><input data-ak="${k}" data-f="${f}" value="${esc(S.acct[k][f])}"></td>`).join('')}</tr>`).join('');
+}
+$('setBox').addEventListener('change',e=>{
+ S.rate=+$('sRate').value||0;S.lunch=+$('sLunch').value||0;S.lunchW=+$('sLunchW').value||0;S.perDiem=+$('sPerDiem').value||0;S.origin=$('sOrigin').value.trim();
+ S.cars=$('sCars').value.split('\n').map(s=>s.trim()).filter(Boolean);S.defCar=$('sDefCar').value;
+ document.querySelectorAll('#tAcct input').forEach(i=>S.acct[i.dataset.ak][i.dataset.f]=i.value);
+ ls.set('exp.settings',S);putSet();if(e.target.id==='sCars'||e.target.id==='sDefCar'){$('sDefCar').innerHTML=carOpts(S.defCar);$('fCar').innerHTML=carOpts(S.defCar)}
+ renderDays();compute()});
+$('bReset').onclick=()=>{S=JSON.parse(JSON.stringify(DEF));ls.set('exp.settings',S);loadSet();renderDays();compute()};
+
+// ----- entries -----
+function addEntry(d){if(d.km){kmMemo[d.content]=d.km;ls.set('exp.km',kmMemo)}st.days.push(d);put(d);st.days.sort((a,b)=>a.date.localeCompare(b.date))}
+function renderDays(){
+ const tb=$('tDays').tBodies[0];
+ if(!st.days.length){tb.innerHTML='<tr><td colspan="12" class="muted">위 칸에 다녀온 곳을 적고 [추가]를 누르세요.</td></tr>';return}
+ const num=(d,k)=>`<input class="n" type="number" inputmode="numeric" data-k="${k}" value="${d[k]||''}">`;
+ tb.innerHTML=st.days.map((d,i)=>{const p=d.car==='개인',multi=nDays(d)>1;
+  return `<tr class="${inP(d.date)?'':'off'} ${p&&!d.km?'warn':''}" data-i="${i}">
+  <td data-l="날짜" style="white-space:nowrap"><input type="date" data-k="date" value="${esc(d.date)}" style="width:140px"> <span class="muted">${dow(d.date)}</span></td>
+  <td data-l="종료일 (숙박)"><input type="date" data-k="end" value="${esc(d.end||'')}" style="width:140px"></td>
+  <td data-l="방문처 · 작업" class="full"><input data-k="content" value="${esc(d.content)}"></td>
+  <td data-l="차량"><select data-k="car" style="width:140px">${carOpts(d.car)}</select></td>
+  <td data-l="왕복 km">${p?`<input class="n" type="number" inputmode="numeric" data-k="km" value="${d.km||''}" placeholder="필수" style="width:70px">`:'<span class="muted">—</span>'}</td>
+  <td data-l="주차">${num(d,'park')}</td><td data-l="주유">${d.car.startsWith('법인:')||d.fuel?num(d,'fuel'):'<span class="muted">—</span>'}</td><td data-l="숙박">${num(d,'lodge')}</td><td data-l="통행료">${num(d,'toll')}</td>
+  <td data-l="점심">${multi?'<span class="muted">—</span>':`<input type="checkbox" data-k="lunch"${d.lunch!==false?' checked':''} style="width:20px;min-height:20px" aria-label="점심">`}</td>
+  <td data-l="출장비">${multi?`<span class="pill">${nDays(d)}일</span>`:`<input type="checkbox" data-k="pd"${d.pd?' checked':''} style="width:20px;min-height:20px" aria-label="당일 출장비">`}</td>
+  <td><button type="button" data-del="${i}" aria-label="삭제" style="min-height:34px;padding:0 10px">×</button></td></tr>`}).join('');
+}
+$('tDays').addEventListener('change',e=>{const tr=e.target.closest('tr'),k=e.target.dataset.k;if(!tr||!k)return;const d=st.days[+tr.dataset.i];
+ if(e.target.type==='checkbox')d[k]=e.target.checked;
+ else if(e.target.type==='number')d[k]=e.target.value===''?0:+e.target.value;
+ else d[k]=e.target.value;
+ if(k==='km'&&d.km){kmMemo[d.content]=d.km;ls.set('exp.km',kmMemo)}
+ put(d);
+ if(k==='date')st.days.sort((a,b)=>a.date.localeCompare(b.date));
+ if(k!=='content')renderDays();compute()});
+$('tDays').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;const x=st.days.splice(+b.dataset.del,1)[0];if(x)del(x.id);renderDays();compute()});
+$('fContent').addEventListener('change',()=>{const v=kmMemo[$('fContent').value.trim()];if(v&&!$('fKm').value){$('fKm').value=v;$('fCar').value='개인'}});
+$('addForm').addEventListener('submit',e=>{e.preventDefault();
+ const v=id=>+$(id).value||0;
+ const d={id:uid(),date:$('fDate').value,end:$('fEnd').value>$('fDate').value?$('fEnd').value:'',content:$('fContent').value.trim(),car:$('fCar').value,km:v('fKm'),park:v('fPark'),fuel:v('fFuel'),lodge:v('fLodge'),toll:v('fToll'),lunch:$('fLunch').checked,pd:$('fPD').checked};
+ if(!d.date||!d.content)return;addEntry(d);
+ $('fDate').value=addDay(d.end||d.date,1);['fEnd','fContent','fKm','fPark','fFuel','fLodge','fToll'].forEach(i=>$(i).value='');$('fLunch').checked=true;$('fPD').checked=false;$('fCar').value=S.defCar;$('fContent').focus();
+ renderDays();compute()});
+$('bClear').onclick=()=>{if(st.days.length&&!$('bClear').dataset.sure){$('bClear').dataset.sure=1;$('bClear').textContent='한 번 더 누르면 비웁니다';setTimeout(()=>{delete $('bClear').dataset.sure;$('bClear').textContent='목록 비우기'},3000);return}
+ st.days.forEach(d=>del(d.id));st.days=[];delete $('bClear').dataset.sure;$('bClear').textContent='목록 비우기';renderDays();compute()};
+
+// quick lines
+function qDate(tok,yHint){const m=tok.match(/^(?:(\d{4})[.\/-])?(\d{1,2})[.\/-](\d{1,2})$/);if(!m)return'';
+ let y=m[1]?+m[1]:yHint.y;const mo=+m[2];if(!m[1]&&yHint.m<=2&&mo>=11)y--;return iso(new Date(y,mo-1,+m[3]))}
+$('bQuick').onclick=()=>{
+ const ref=pd(st.pEnd||iso(new Date()));const yh={y:ref.getFullYear(),m:ref.getMonth()+1};let n=0;const bad=[];
+ for(let line of $('quick').value.split('\n')){line=line.trim();if(!line)continue;
+  const m=line.match(/^(\S+?)(?:~(\S+))?\s+(.*)$/);const date=m&&qDate(m[1],yh);if(!date){bad.push(line);continue}
+  let rest=m[3];const d={id:uid(),date,end:'',content:'',car:S.defCar,km:0,park:0,fuel:0,lodge:0,toll:0,lunch:true,pd:false};
+  if(m[2]){const e=qDate(m[2].includes('.')||m[2].includes('/')?m[2]:date.slice(5,7)+'.'+m[2],yh);if(e>date)d.end=e}
+  const grab=(re,k)=>{rest=rest.replace(re,(_,a)=>{d[k]=+a.replace(/,/g,'');return' '})};
+  grab(/(\d+(?:\.\d+)?)\s*km/i,'km');grab(/주차(?:비)?\s*([\d,]+)/,'park');grab(/주유(?:비)?\s*([\d,]+)/,'fuel');grab(/숙박(?:비)?\s*([\d,]+)/,'lodge');grab(/통행(?:료)?\s*([\d,]+)/,'toll');
+  rest=rest.replace(/점심\s*없음|점심x|중식\s*없음/i,()=>{d.lunch=false;return' '}).replace(/출장비/,()=>{d.pd=true;return' '});
+  if(d.km)d.car='개인';else if(d.fuel&&S.cars[0])d.car='법인:'+S.cars[0];
+  d.content=rest.replace(/\s+/g,' ').trim()||(d.fuel?'주유':'');
+  if(!d.km&&kmMemo[d.content]&&d.car==='개인')d.km=kmMemo[d.content];
+  if(!d.content){bad.push(line);continue}
+  if(!d.content.match(/병원|의원|외과|내과|과|센터|학회|대회|지원|설치|AS|QC/)&&d.fuel&&!d.park&&!d.lodge)d.lunch=false;
+  addEntry(d);n++}
+ $('qMsg').textContent=`${n}줄을 넣었습니다.`+(bad.length?` 날짜를 못 읽은 줄: ${bad.join(' | ')}`:'');if(n)$('quick').value=bad.join('\n');
+ renderDays();compute()};
+
+// ----- compute -----
+let OUT=[],FUEL=[];
+function compute(){
+ save();
+ const A=k=>S.acct[k];const rows=[],warns=[];
+ const days=st.days.filter(d=>d.date&&inP(d.date));
+ for(const d of days){
+  const n=nDays(d),trip=n>1||d.pd,c=d.content;
+  if(trip){rows.push({date:d.date,end:n>1?d.end:'',k:'trip',content:c,amount:S.perDiem*n,note:`${n}일 × ${won(S.perDiem)}`})}
+  else if(d.lunch!==false){const w=isWknd(d.date);rows.push({date:d.date,k:'lunch',content:c,amount:w?S.lunchW:S.lunch,note:w?'주말 한도':''})}
+  if(d.lodge)rows.push({date:d.date,k:'lodging',content:c,amount:d.lodge});
+  if(d.park)rows.push({date:d.date,k:'parking',content:c,amount:d.park});
+  if(d.toll)rows.push({date:d.date,k:'toll',content:c,amount:d.toll});
+  if(d.fuel){if(d.car.startsWith('법인:'))rows.push({date:d.date,k:'fuelCorp',content:d.car.slice(3),amount:d.fuel});
+   else warns.push(`${dot(d.date)} 주유비 ${won(d.fuel)}원: 차량이 법인차량이 아니라 넣지 않았습니다 (개인차량은 유류대로 정산).`)}
+  if(n>1&&!d.lodge)warns.push(`${dot(d.date)}~${dot(d.end)} 숙박 출장인데 숙박비가 비어 있습니다.`);
+ }
+ rows.sort((a,b)=>a.date.localeCompare(b.date));
+ FUEL=days.filter(d=>d.car==='개인').map(d=>({d,km:d.km||0,amt:Math.round((d.km||0)*S.rate)}));
+ FUEL.filter(f=>!f.km).forEach(f=>warns.push(`${dot(f.d.date)} ${f.d.content}: 개인차량 왕복 km가 비어 있습니다.`));
+ const kmSum=FUEL.reduce((s,f)=>s+f.km,0),fuelAmt=FUEL.reduce((s,f)=>s+f.amt,0);
+ if(FUEL.length)rows.push({date:FUEL[0].d.date,end:FUEL.length>1?FUEL.at(-1).d.date:'',k:'fuelPersonal',content:`개인차량 업무운행 ${FUEL.length}일 ${won(kmSum)}km × ${won(S.rate)}원`,amount:fuelAmt});
+ rows.forEach(r=>r.content=`${A(r.k).pre} ${r.content}`.trim());
+ let no=0;rows.forEach(r=>{if(!DOC[r.k])r.no=++no});rows.forEach(r=>{if(DOC[r.k])r.no=++no});
+ OUT=rows;
+ // render
+ $('tOut').tBodies[0].innerHTML=rows.length?rows.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(dot(r.date)+(r.end?'\n~'+dot(r.end):''))}</td><td>${esc(r.content)}${r.note?` <span class="pill">${esc(r.note)}</span>`:''}</td><td>${esc(A(r.k).a)}</td><td>${esc(A(r.k).s)}</td><td class="num">${won(r.amount)}</td><td>${r.no}</td><td class="muted">${esc(NEED[r.k])}</td></tr>`).join(''):'<tr><td colspan="8" class="muted">정산 기간 안에 적은 내용이 없습니다.</td></tr>';
+ const total=rows.reduce((s,r)=>s+r.amount,0),by={};rows.forEach(r=>{const s=A(r.k).s;by[s]=(by[s]||0)+r.amount});
+ $('sumBox').innerHTML=`<span>합계 <b>${won(total)}</b>원</span>`+Object.entries(by).map(([k,v])=>`<span>${esc(k)} <b>${won(v)}</b></span>`).join('');
+ const cnt={};rows.forEach(r=>cnt[NEED[r.k]]=(cnt[NEED[r.k]]||0)+1);
+ const prep=Object.entries(cnt).map(([k,v])=>`${k} ${v}장`).join(', ');
+ $('chk').innerHTML=warns.map(w=>`<li>${esc(w)}</li>`).join('')+(rows.length?`<li>준비할 증빙: ${esc(prep)}. 각 증빙에 '증빙' 번호를 적어 A4에 순서대로 붙이세요.</li>`:'<li class="muted">없음</li>');
+ $('tFuel').tBodies[0].innerHTML=FUEL.length?FUEL.map(f=>`<tr class="${f.km?'':'warn'}"><td>${esc(f.d.date.slice(2).replace(/-/g,'.'))}</td><td>${esc(f.d.content)}</td><td>${esc(S.origin)}</td><td>왕복</td><td>${esc(dest(f.d.content))}</td><td class="num">${won(f.km)} km</td><td class="num">${won(f.amt)}</td></tr>`).join('')+`<tr><td colspan="5"><b>계</b></td><td class="num"><b>${won(kmSum)} km</b></td><td class="num"><b>${won(fuelAmt)}</b></td></tr>`:'<tr><td colspan="7" class="muted">개인차량 운행이 없습니다.</td></tr>';
+ $('kTotal').textContent=won(total);$('kRows').textContent=rows.length;$('kWarn').textContent=warns.length;
+}
+const dest=c=>c.split(/\s+AIDIA|\s+/)[0].replace(/,$/,'');
+
+// ----- copy -----
+const cell=v=>{v=String(v??'');return/[\t\n"]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+function tsv(mode){return OUT.map((r,i)=>{const A=S.acct[r.k];const full=[i+1,dot(r.date)+(r.end?'\n~'+dot(r.end):''),r.content,'','',A.a,A.s,r.amount,r.no];
+ return(mode==='AC'?full.slice(0,3):mode==='FI'?full.slice(5):full).map(cell).join('\t')}).join('\r\n')}
+async function copy(text,el,msg){
+ let ok=false;try{await navigator.clipboard.writeText(text);ok=true}catch(e){}
+ if(!ok){const t=$('cbx');t.value=text;t.style.display='block';t.focus();t.select();try{ok=document.execCommand('copy')}catch(e){}}
+ el.textContent=ok?(msg||'복사했습니다. 엑셀에서 Ctrl+V 하세요.'):'아래 칸이 선택된 상태에서 Ctrl+C 하세요.';
+ if(ok)$('cbx').style.display='none';setTimeout(()=>el.textContent='',6000);
+}
+$('cAll').onclick=()=>copy(tsv('all'),$('cMsg'));$('cAC').onclick=()=>copy(tsv('AC'),$('cMsg'));$('cFI').onclick=()=>copy(tsv('FI'),$('cMsg'));
+$('cFuel').onclick=()=>copy(FUEL.map(f=>[f.d.date.slice(2).replace(/-/g,'.'),f.d.content,S.origin,'왕복',dest(f.d.content),f.km,f.amt].map(cell).join('\t')).join('\r\n'),$('cMsg2'));
+['pStart','pEnd'].forEach(k=>$(k).addEventListener('change',e=>{st[k]=e.target.value;putSet();renderDays();compute()}));
+// ----- export / import -----
+const doExport=async el=>{const t=JSON.stringify({v:1,days:st.days,settings:S});
+ if(navigator.share&&/Android|iPhone|iPad/i.test(navigator.userAgent)){try{await navigator.share({title:'개인경비 데이터',text:t});el.textContent='보냈습니다. PC에서 [가져오기]에 붙여넣으세요.';return}catch(e){if(e.name==='AbortError')return}}
+ copy(t,el,'복사했습니다. 카톡 등에 붙여넣어 PC로 보내세요.')};
+$('bExport').onclick=()=>doExport($('xMsg'));$('bExport2').onclick=()=>doExport($('xMsg2'));
+$('bImport').onclick=()=>{try{const j=JSON.parse($('impTxt').value.trim());if(!Array.isArray(j.days))throw 0;let n=0;
+ for(const d of j.days){if(!d.id||!d.date)continue;const i=st.days.findIndex(x=>x.id===d.id);if(i>=0)st.days[i]=d;else{st.days.push(d);n++}put(d)}
+ st.days.sort((a,b)=>a.date.localeCompare(b.date));$('iMsg').textContent=`가져왔습니다 (새 항목 ${n}개, 전체 ${j.days.length}개).`;$('impTxt').value='';renderDays();compute()}
+ catch(e){$('iMsg').textContent='내보내기로 복사한 글자를 그대로 붙여넣어 주세요.'}};
+// ----- sync (claude.ai page only) -----
+(async()=>{try{
+ const c=window.claude;if(!c||!c.use)return;
+ const [db,user]=await Promise.all([c.use('db'),c.use('user')]);if(!db||!user)return;
+ const id=await user.id();if(!id)return;DB=db;COL='data/users/'+id;
+ $('syncMsg').textContent='동기화 연결 중…';let first=true;
+ const t=setTimeout(()=>{if(first)$('syncMsg').textContent='동기화 연결이 늦습니다 — 이 기기에는 계속 저장됩니다'},10000);
+ DB.collection(COL).onSnapshot(snap=>{
+  const fromCache=snap.metadata&&snap.metadata.fromCache;
+  if(fromCache&&!snap.docs.length)return;
+  const remote=snap.docs.filter(x=>x.id!=='_settings').map(x=>plain(x.data()));
+  const sd=snap.docs.find(x=>x.id==='_settings');
+  if(first&&!fromCache){first=false;clearTimeout(t);
+   if(!snap.docs.length){st.days.forEach(put);putSet();$('syncMsg').textContent='폰·PC 자동 동기화 켜짐';return}}
+  st.days=remote.filter(d=>d.date).sort((a,b)=>a.date.localeCompare(b.date));
+  if(sd){const v=sd.data();if(v.settings){S=Object.assign(JSON.parse(JSON.stringify(DEF)),plain(v.settings));S.acct=Object.assign(JSON.parse(JSON.stringify(DEF.acct)),S.acct||{});ls.set('exp.settings',S)}
+   if(v.pStart){st.pStart=v.pStart;st.pEnd=v.pEnd;$('pStart').value=st.pStart;$('pEnd').value=st.pEnd}
+   if(!document.activeElement||!$('setBox').contains(document.activeElement))loadSet()}
+  if(!$('tDays').contains(document.activeElement))renderDays();compute();
+  if(!fromCache)$('syncMsg').textContent='폰·PC 자동 동기화 켜짐';
+ },()=>{$('syncMsg').textContent='동기화를 쓸 수 없습니다 — 이 기기에만 저장됩니다'});
+}catch(e){}})();
+
+// ----- boot -----
+if(!st.pStart){[st.pStart,st.pEnd]=defPeriod()}
+$('pStart').value=st.pStart;$('pEnd').value=st.pEnd;
+loadSet();
+$('fDate').value=st.days.length?addDay(st.days.at(-1).end||st.days.at(-1).date,1):st.pStart;
+renderDays();compute();
+}
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!window.claude)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
